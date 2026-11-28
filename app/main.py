@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.routes import review
+from app.routes import repository
 
 app = FastAPI(
     title="GitHub AI Code Reviewer",
@@ -17,3 +18,4 @@ def home():
 
 
 app.include_router(review.router)
+app.include_router(repository.router)
