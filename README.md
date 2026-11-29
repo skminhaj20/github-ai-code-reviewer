@@ -1,94 +1,98 @@
 # GitHub AI Code Reviewer
 
-An AI-powered code review application that integrates with GitHub and Google's Gemini API to analyze source code and identify potential bugs, security vulnerabilities, performance issues, and code quality improvements.
+An AI-powered code review application that analyzes GitHub Pull Requests and identifies potential bugs, security vulnerabilities, performance issues, and code quality problems using Google's Gemini API.
 
-## 🚀 Project Overview
+The application uses FastAPI to expose REST APIs, GitHub's REST API to retrieve repository and pull request information, and Pydantic to validate structured AI-generated review results.
 
-GitHub AI Code Reviewer aims to automate the initial code review process using Generative AI.
+## Features
 
-The application fetches repository and pull request information from GitHub and uses Gemini to analyze code and provide review suggestions.
+- **GitHub Repository Integration:** Retrieve repository details using the GitHub REST API.
+- **Pull Request Retrieval:** Fetch pull requests from public GitHub repositories.
+- **Changed File Extraction:** Retrieve modified files, additions, deletions, and code diffs from pull requests.
+- **AI-Powered Code Review:** Use Google's Gemini API to analyze code changes.
+- **Structured Review Findings:** Generate findings with severity, category, file name, line number, explanation, and suggested fix.
+- **Input Validation:** Validate GitHub Pull Request URLs before processing.
+- **Error Handling:** Handle GitHub API and Gemini API failures with appropriate HTTP responses.
+- **Automated Testing:** Use Pytest to test application logic, validation, error handling, and API endpoints.
 
-## 🛠️ Tech Stack
+## Tech Stack
 
-- **Language:** Python
-- **Backend:** FastAPI
-- **AI Model:** Google Gemini API
-- **GitHub Integration:** GitHub REST API
-- **HTTP Client:** HTTPX
-- **Data Validation:** Pydantic
-- **Environment Management:** Python dotenv
-- **Database:** PostgreSQL (planned)
+| Technology | Purpose |
+|---|---|
+| Python | Backend development |
+| FastAPI | REST API framework |
+| Gemini API | AI-powered code analysis |
+| GitHub REST API | Repository and Pull Request integration |
+| Pydantic | Data validation and structured responses |
+| HTTPX | HTTP requests |
+| Pytest | Automated testing |
+| Git & GitHub | Version control |
 
-## ✨ Implemented Features
-
-- FastAPI backend with modular routing.
-- Fetch GitHub repository details.
-- Retrieve pull requests from public repositories.
-- Fetch changed files and code patches from pull requests.
-- Gemini API integration for AI-generated responses.
-- Initial AI code analysis engine.
-- Basic code review for potential bugs, security issues, performance, and code quality.
-
-## 📂 Project Structure
+## Project Structure
 
 ```text
 github-ai-code-reviewer/
 │
 ├── app/
 │   ├── ai/
-│   │   ├── __init__.py
 │   │   └── analyzer.py
 │   │
 │   ├── routes/
-│   │   ├── __init__.py
 │   │   ├── review.py
 │   │   └── repository.py
 │   │
+│   ├── schemas/
+│   │   └── review_schema.py
+│   │
 │   ├── services/
-│   │   ├── __init__.py
 │   │   ├── github_service.py
-│   │   └── gemini_service.py
+│   │   ├── gemini_service.py
+│   │   └── review_service.py
 │   │
 │   └── main.py
 │
+├── tests/
+│   ├── test_analyzer.py
+│   ├── test_api.py
+│   ├── test_error_handling.py
+│   ├── test_schema.py
+│   └── test_url_validation.py
+│
 ├── .env
 ├── .gitignore
+├── pytest.ini
 ├── requirements.txt
-├── test_gemini.py
-├── test_analyzer.py
 └── README.md
 ```
 
-## ⚙️ Installation and Setup
+## Getting Started
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/skminhaj20/github-ai-code-reviewer.git
 cd github-ai-code-reviewer
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 ```bash
 python -m venv venv
 ```
 
-### 3. Activate the virtual environment
-
-**Windows PowerShell:**
+Activate it on Windows:
 
 ```powershell
-.\venv\Scripts\Activate
+venv\Scripts\activate
 ```
 
-### 4. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
+### 4. Configure Environment Variables
 
 Create a `.env` file in the project root:
 
@@ -98,54 +102,120 @@ GEMINI_API_KEY=your_gemini_api_key
 
 Get your API key from [Google AI Studio](https://aistudio.google.com/apikey).
 
-Never commit your `.env` file or expose your API key.
+Keep your API key private. Never commit your `.env` file to GitHub.
 
-## ▶️ Running the Application
-
-Start the FastAPI development server:
+### 5. Run the Application
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open the following URL in your browser:
+The application will be available at:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-To explore and test the API endpoints, open:
+Access interactive API documentation at:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-## 🗺️ Project Roadmap
+## API Endpoints
 
-- [x] FastAPI backend setup
-- [x] GitHub repository integration
-- [x] Pull request retrieval
-- [x] Changed file retrieval
-- [x] Gemini API integration
-- [x] Initial AI code analysis engine
-- [ ] Complete AI-powered pull request review workflow
-- [ ] Structured code review findings
-- [ ] PostgreSQL database integration
-- [ ] Review history and management
-- [ ] Retrieval-Augmented Generation (RAG)
-- [ ] Gemini function calling / tool integration
-- [ ] LangGraph-based review workflow
-- [ ] Automated testing
-- [ ] Docker integration
-- [ ] Frontend development
-- [ ] Deployment
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Check application status |
+| GET | `/api/repositories/{owner}/{repo}` | Retrieve repository details |
+| GET | `/api/repositories/{owner}/{repo}/pulls` | Retrieve pull requests |
+| GET | `/api/repositories/{owner}/{repo}/pulls/{pull_number}/files` | Retrieve changed files |
+| POST | `/api/reviews` | Generate an AI-powered code review |
 
-## 🎯 Project Goal
+### Example: Generate a Code Review
 
-Build a practical AI-powered code review system that helps developers identify potential problems in their code, understand suggested improvements, and improve overall software quality.
+**Request:**
 
-## 👨‍💻 Author
+```http
+POST /api/reviews
+```
+
+**Request Body:**
+
+```json
+{
+  "github_url": "https://github.com/psf/requests-html/pull/612"
+}
+```
+
+**Example Response:**
+
+```json
+{
+  "message": "Pull request review completed",
+  "repository": "psf/requests-html",
+  "pull_number": 612,
+  "reviews": {
+    "summary": "Review summary generated by Gemini.",
+    "findings": [],
+    "total_files": 2,
+    "analyzed_files": 2,
+    "skipped_files": []
+  }
+}
+```
+
+The findings list contains structured information about identified code issues.
+
+## Running Tests
+
+The project uses Pytest for automated testing.
+
+Run the complete test suite:
+
+```bash
+python -m pytest -v
+```
+
+Run tests from the tests directory:
+
+```bash
+python -m pytest tests/ -v
+```
+
+The tests cover:
+
+- Pydantic schema validation.
+- AI analyzer response processing using mocked Gemini responses.
+- Gemini API error handling.
+- GitHub Pull Request URL validation.
+- FastAPI endpoint response testing.
+
+Tests use mocked responses where appropriate to avoid unnecessary external API calls.
+
+## Current Limitations
+
+- GitHub integration currently uses unauthenticated requests and supports public repositories.
+- GitHub API rate limits apply.
+- AI review quality depends on the model's analysis and should be verified by a developer.
+- Files without available diff patches are skipped.
+- Database persistence and review history are not implemented yet.
+
+## Future Enhancements
+
+- PostgreSQL integration for storing repositories, reviews, and findings.
+- User authentication and repository management.
+- Review history and dashboard.
+- Retrieval-Augmented Generation (RAG) for repository-level context.
+- Gemini function calling and tool integration.
+- LangGraph-based multi-step review workflows.
+- Automated GitHub Pull Request review comments.
+- Dockerization and deployment.
+- Frontend development.
+
+## Author
 
 **Shaik Minhaj**
+
 
 GitHub: [@skminhaj20](https://github.com/skminhaj20)
