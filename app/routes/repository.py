@@ -9,6 +9,41 @@ from app.services.github_service import (
 
 router = APIRouter()
 
+def handle_github_error(error: httpx.HTTPStatusError):
+
+    status_code = error.response.status_code
+
+    if status_code == 404:
+        raise HTTPException(
+            status_code=404,
+            detail="GitHub resource not found"
+        )
+
+    elif status_code == 403:
+        remaining = error.response.headers.get("X-RateLimit-Remaining")
+
+        if remaining == "0":
+            raise HTTPException(
+                status_code=429,
+                detail="GitHub API rate limit exceeded"
+            )
+
+        raise HTTPException(
+            status_code=403,
+            detail="GitHub access forbidden"
+        )
+
+    elif status_code == 401:
+        raise HTTPException(
+            status_code=502,
+            detail="GitHub authentication failed"
+        )
+
+    else:
+        raise HTTPException(
+            status_code=502,
+            detail="GitHub API request failed"
+        )
 
 @router.get("/api/repositories/{owner}/{repo}")
 def get_repository(owner: str, repo: str):
@@ -26,11 +61,8 @@ def get_repository(owner: str, repo: str):
             "url": data["html_url"]
         }
 
-    except httpx.HTTPStatusError:
-        raise HTTPException(
-            status_code=404,
-            detail="Repository not found or unavailable"
-        )
+    except httpx.HTTPStatusError as error:
+        handle_github_error(error)
 
     except httpx.RequestError:
         raise HTTPException(
@@ -55,11 +87,8 @@ def get_pull_requests(owner: str, repo: str):
             for pr in data
         ]
 
-    except httpx.HTTPStatusError:
-        raise HTTPException(
-            status_code=404,
-            detail="Repository not found or unavailable"
-        )
+    except httpx.HTTPStatusError as error:
+        handle_github_error(error)
 
     except httpx.RequestError:
         raise HTTPException(
@@ -85,11 +114,8 @@ def get_pull_request_files(owner: str, repo: str, pull_number: int):
             for file in data
         ]
 
-    except httpx.HTTPStatusError:
-        raise HTTPException(
-            status_code=404,
-            detail="Pull request not found"
-        )
+    except httpx.HTTPStatusError as error:
+        handle_github_error(error)
 
     except httpx.RequestError:
         raise HTTPException(
