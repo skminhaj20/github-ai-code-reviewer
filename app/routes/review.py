@@ -135,3 +135,51 @@ def create_review(
             status_code=500,
             detail="An unexpected error occurred while reviewing the pull request."
         )
+
+@router.get("/api/repositories/{owner}/{repo}/reviews")
+def get_review_history(
+    owner: str,
+    repo: str,
+    db: Session = Depends(get_db)
+):
+
+    full_name = f"{owner}/{repo}"
+
+    repository = db.query(Repository).filter(
+        Repository.full_name == full_name
+    ).first()
+
+    if not repository:
+        raise HTTPException(
+            status_code=404,
+            detail="Repository not found"
+        )
+
+    review_history = []
+
+    for review in repository.reviews:
+
+        review_history.append({
+            "review_id": review.id,
+            "pull_number": review.pull_number,
+            "summary": review.summary,
+            "created_at": review.created_at.isoformat(),
+            "findings": [
+                {
+                    "severity": finding.severity,
+                    "category": finding.category,
+                    "file": finding.file,
+                    "line": finding.line,
+                    "issue": finding.issue,
+                    "explanation": finding.explanation,
+                    "suggested_fix": finding.suggested_fix
+                }
+                for finding in review.findings
+            ]
+        })
+
+    return {
+        "repository": full_name,
+        "total_reviews": len(review_history),
+        "reviews": review_history
+    }
