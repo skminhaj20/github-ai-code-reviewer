@@ -1,3 +1,23 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def get_github_headers():
+
+    token = os.getenv("GITHUB_TOKEN")
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    return headers
+
 import httpx
 
 
