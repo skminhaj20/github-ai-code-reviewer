@@ -1,9 +1,12 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, HttpUrl
 from urllib.parse import urlparse
+from sqlalchemy.orm import Session
 
 from app.services.gemini_service import GeminiAPIError
 from app.services.review_service import review_pull_request
+from app.database.dependencies import get_db
+from app.database.models import Repository, Review, Finding
 
 router = APIRouter()
 
@@ -13,7 +16,10 @@ class ReviewRequest(BaseModel):
 
 
 @router.post("/api/reviews", status_code=status.HTTP_200_OK)
-def create_review(request: ReviewRequest):
+def create_review(
+    request: ReviewRequest,
+    db: Session = Depends(get_db)
+):
 
     parsed_url = urlparse(str(request.github_url))
     parts = parsed_url.path.strip("/").split("/")
@@ -43,13 +49,63 @@ def create_review(request: ReviewRequest):
     try:
         reviews = review_pull_request(owner, repo, pull_number)
 
+        # Find the repository in the database
+        full_name = f"{owner}/{repo}"
+
+        repository = db.query(Repository).filter(
+            Repository.full_name == full_name
+        ).first()
+
+        # Create repository record if it doesn't exist
+        if not repository:
+            repository = Repository(
+                owner=owner,
+                name=repo,
+                full_name=full_name,
+                html_url=f"https://github.com/{full_name}"
+            )
+
+            db.add(repository)
+            db.flush()
+
+        # Save the AI review
+        review_record = Review(
+            repository_id=repository.id,
+            pull_number=pull_number,
+            summary=reviews["summary"]
+        )
+
+        db.add(review_record)
+        db.flush()
+
+        # Save individual findings
+        for finding in reviews["findings"]:
+
+            finding_record = Finding(
+                review_id=review_record.id,
+                severity=finding["severity"],
+                category=finding["category"],
+                file=finding["file"],
+                line=finding["line"],
+                issue=finding["issue"],
+                explanation=finding["explanation"],
+                suggested_fix=finding["suggested_fix"]
+            )
+
+            db.add(finding_record)
+
+        db.commit()
+
         return {
-            "message": "Pull request review completed",
-            "repository": f"{owner}/{repo}",
+            "message": "Pull request review completed and saved",
+            "repository": full_name,
             "pull_number": pull_number,
             "reviews": reviews
         }
+
     except GeminiAPIError as error:
+
+        db.rollback()
 
         if error.status_code in (429, 503):
             raise HTTPException(
@@ -63,12 +119,18 @@ def create_review(request: ReviewRequest):
         )
 
     except ValueError as error:
+
+        db.rollback()
+
         raise HTTPException(
             status_code=502,
             detail=str(error)
         )
 
     except Exception:
+
+        db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="An unexpected error occurred while reviewing the pull request."

@@ -1,5 +1,6 @@
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
+import pytest
 from fastapi import HTTPException
 
 from app.routes.review import create_review, ReviewRequest
@@ -12,16 +13,19 @@ def test_gemini_503_error():
         github_url="https://github.com/owner/repo/pull/1"
     )
 
+    db = MagicMock()
+
     with patch(
         "app.routes.review.review_pull_request",
         side_effect=GeminiAPIError(503, "Gemini overloaded")
     ):
 
-        try:
-            create_review(request)
+        with pytest.raises(HTTPException) as error:
+            create_review(request, db)
 
-        except HTTPException as error:
-            assert error.status_code == 503
-            assert error.detail == (
-                "AI service is temporarily unavailable. Please try again later."
-            )
+    assert error.value.status_code == 503
+    assert error.value.detail == (
+        "AI service is temporarily unavailable. Please try again later."
+    )
+
+    db.rollback.assert_called_once()
