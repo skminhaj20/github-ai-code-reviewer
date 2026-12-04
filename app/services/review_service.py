@@ -1,8 +1,13 @@
-from app.services.github_service import fetch_pull_request_files
+from app.services.github_service import (
+    fetch_pull_request_files,
+    fetch_pull_request_details
+)
 from app.ai.analyzer import analyze_code
 
 
 def review_pull_request(owner: str, repo: str, pull_number: int):
+
+    pr_details = fetch_pull_request_details(owner, repo, pull_number)
 
     files = fetch_pull_request_files(owner, repo, pull_number)
 
@@ -31,13 +36,15 @@ def review_pull_request(owner: str, repo: str, pull_number: int):
             "findings": [],
             "total_files": total_files,
             "analyzed_files": 0,
-            "skipped_files": skipped_files
+            "skipped_files": skipped_files,
+            "pull_request": pr_details
         }
 
-    review = analyze_code(file_changes)
+    review = analyze_code(file_changes, pr_details)
 
     result = review.model_dump()
 
+    result["pull_request"] = pr_details
     result["total_files"] = total_files
     result["analyzed_files"] = analyzed_files
     result["skipped_files"] = skipped_files

@@ -91,3 +91,28 @@ def fetch_pull_request_files(owner: str, repo: str, pull_number: int):
         page += 1
 
     return all_files
+
+def fetch_pull_request_details(owner: str, repo: str, pull_number: int):
+
+    url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}"
+
+    response = httpx.get(
+        url,
+        headers=get_github_headers(),
+        timeout=10.0
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    return {
+        "number": data["number"],
+        "title": data["title"],
+        "description": data["body"],
+        "state": data["state"],
+        "author": data["user"]["login"],
+        "base_branch": data["base"]["ref"],
+        "head_branch": data["head"]["ref"],
+        "url": data["html_url"]
+    }

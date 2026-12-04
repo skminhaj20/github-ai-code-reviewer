@@ -4,7 +4,7 @@ from app.services.gemini_service import generate_ai_response
 from app.schemas.review_schema import CodeReview
 
 
-def analyze_code(file_changes: list[dict]):
+def analyze_code(file_changes: list[dict], pr_details: dict):
     formatted_changes = "\n\n".join(
             f"File: {file_change['filename']}\n"
             f"Diff:\n{file_change['patch']}"
@@ -12,6 +12,14 @@ def analyze_code(file_changes: list[dict]):
         )
 
     prompt = f"""
+        Pull Request Information:
+
+    Title: {pr_details['title']}
+    Description: {pr_details.get('description') or 'No description provided'}
+    Author: {pr_details['author']}
+    Base Branch: {pr_details['base_branch']}
+    Head Branch: {pr_details['head_branch']}
+
     You are an experienced software engineer performing a code review.
 
     Analyze the following code changes for:
