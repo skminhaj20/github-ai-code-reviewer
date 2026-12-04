@@ -105,8 +105,10 @@ def create_review(
 
     except GeminiAPIError as error:
 
-        db.rollback()
+        print(f"Gemini API Error: {error.status_code} - {error.message}")
 
+        db.rollback()
+        
         if error.status_code in (429, 503):
             raise HTTPException(
                 status_code=503,
