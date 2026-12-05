@@ -17,13 +17,26 @@ def review_pull_request(owner: str, repo: str, pull_number: int):
     for file in files:
         filename = file.get("filename")
         patch = file.get("patch")
-
+        status = file.get("status")
+        if status == "removed":
+            skipped_files.append({
+                "filename": filename,
+                "status": status,
+                "reason": "File was deleted in this pull request"
+            })
+            continue
         if not patch:
-            skipped_files.append(filename)
+            skipped_files.append({
+                "filename": filename,
+                "status": status,
+                "reason": "No diff patch available"
+            })
             continue
 
         file_changes.append({
             "filename": filename,
+            "previous_filename": file.get("previous_filename"),
+            "status": status,
             "patch": patch
         })
 
