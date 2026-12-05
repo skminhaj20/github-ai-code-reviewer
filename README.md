@@ -7,11 +7,14 @@ Built with FastAPI, PostgreSQL, SQLAlchemy, and the GitHub REST API, the applica
 ## Features
 
 - **GitHub Repository Integration:** Retrieve repository details using the GitHub REST API.
-- **GitHub API Authentication:** Use Fine-grained Personal Access Tokens for authenticated API requests and increased rate limits.
-- **Pull Request Retrieval:** Fetch pull requests from GitHub repositories.
-- **Changed File Extraction:** Retrieve modified files and code diffs from pull requests.
+- **GitHub API Authentication:** Use GitHub Personal Access Tokens for authenticated API requests and increased rate limits.
+- **Pull Request Retrieval:** Fetch pull requests and their details from GitHub repositories.
+- **Changed File Extraction:** Retrieve changed files and code diffs from pull requests.
+- **File Status Handling:** Identify added, modified, renamed, and deleted files.
 - **AI-Powered Code Review:** Analyze code changes using Google's Gemini API.
 - **Structured Review Findings:** Generate findings with severity, category, filename, line number, explanation, and suggested fix.
+- **Diff Line Number Validation:** Extract added line numbers from unified diffs and validate AI-generated finding locations.
+- **Prompt Injection Protection:** Treat GitHub-sourced content as untrusted input and instruct the AI to ignore embedded instructions.
 - **Input Validation:** Validate GitHub Pull Request URLs before processing.
 - **PostgreSQL Integration:** Store repository information, AI reviews, and individual findings.
 - **Review History:** Retrieve previously generated reviews for a repository.
@@ -110,7 +113,7 @@ pip install -r requirements.txt
 
 Make sure PostgreSQL is installed and running.
 
-Create a database:
+Create the application database:
 
 ```sql
 CREATE DATABASE github_ai_reviewer;
@@ -132,10 +135,10 @@ DB_USER=postgres
 DB_PASSWORD=your_postgresql_password
 ```
 
-Obtain your API credentials:
+Obtain the required credentials:
 
-- Gemini API Key: https://aistudio.google.com/apikey
-- GitHub Personal Access Token: https://github.com/settings/personal-access-tokens
+- **Gemini API Key:** Google AI Studio.
+- **GitHub Personal Access Token:** GitHub Developer Settings.
 
 The GitHub token should have the required read-only repository permissions.
 
@@ -149,22 +152,24 @@ uvicorn app.main:app --reload
 
 The application will be available at:
 
-http://127.0.0.1:8000
+`http://127.0.0.1:8000`
 
 Access interactive API documentation at:
 
-http://127.0.0.1:8000/docs
+`http://127.0.0.1:8000/docs`
 
 ## Application Workflow
 
 1. The user submits a GitHub Pull Request URL.
-2. FastAPI validates the URL.
+2. FastAPI validates the URL and checks that it belongs to GitHub.
 3. The GitHub REST API retrieves pull request details and changed files.
-4. The application extracts code changes and prepares them for analysis.
-5. Gemini analyzes the changes and generates a structured code review.
-6. Pydantic validates the AI-generated response.
-7. SQLAlchemy stores the repository, review, and findings in PostgreSQL.
-8. The API returns the review results to the user.
+4. The application identifies file statuses and extracts available code diffs.
+5. Files without analyzable patches and deleted files are skipped and tracked.
+6. Gemini analyzes the available code changes for bugs, security vulnerabilities, performance issues, and code quality problems.
+7. Pydantic validates the AI-generated response against the expected review schema.
+8. The application validates reported line numbers against added lines in the unified diff.
+9. SQLAlchemy stores the repository, review, and findings in PostgreSQL.
+10. The API returns the review results to the user.
 
 ## API Endpoints
 
@@ -220,13 +225,21 @@ POST /api/reviews
 }
 ```
 
-The `findings` list contains structured information about identified code issues, including severity, category, affected file, line number, explanation, and suggested fix.
+The `findings` list contains structured information about identified code issues, including:
+
+- Severity: CRITICAL, HIGH, MEDIUM, or LOW.
+- Category: BUG, SECURITY, PERFORMANCE, or CODE_QUALITY.
+- Affected filename and line number.
+- Issue description and explanation.
+- Suggested fix.
+
+Files that cannot be analyzed are reported in `skipped_files`.
 
 Review results are stored in PostgreSQL and can be retrieved through the review history endpoint.
 
 ## Database Design
 
-The application currently uses three main database tables:
+The application uses three main database tables:
 
 | Table | Purpose |
 |---|---|
@@ -260,17 +273,19 @@ Run the complete test suite:
 python -m pytest -v
 ```
 
-**Current Test Results: 22 Passing Tests**
+**Current Test Results: 29 Passing Tests**
 
 Tests cover:
 
 - Pydantic schema validation.
 - AI analyzer response processing using mocked Gemini responses.
+- Diff line-number extraction, including multiple hunks and malformed patches.
+- AI-generated finding line-number validation.
 - Gemini API error handling.
 - GitHub Pull Request URL validation.
 - FastAPI endpoint testing.
 - GitHub service functions using mocked HTTP responses.
-- Review service logic.
+- Review service logic, including renamed and deleted files.
 - GitHub HTTP error handling and rate-limit detection.
 
 Mocked responses are used where appropriate to avoid unnecessary external API calls during testing.
@@ -279,9 +294,11 @@ Mocked responses are used where appropriate to avoid unnecessary external API ca
 
 - AI review quality depends on the Gemini model and should be verified by a developer.
 - Files without available diff patches are skipped.
+- Deleted files are excluded from AI analysis.
 - Large pull requests may require additional processing and context management.
 - GitHub access to private repositories depends on the permissions granted to the configured token.
 - The application currently exposes REST APIs; a frontend dashboard has not yet been implemented.
+- AI-generated findings are validated against the review schema, but they still require human verification.
 
 ## Future Enhancements
 
@@ -299,3 +316,5 @@ Mocked responses are used where appropriate to avoid unnecessary external API ca
 **Shaik Minhaj**
 
 GitHub: https://github.com/skminhaj20
+```
+
