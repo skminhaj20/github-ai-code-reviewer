@@ -152,11 +152,11 @@ uvicorn app.main:app --reload
 
 The application will be available at:
 
-`http://127.0.0.1:8000`
+http://127.0.0.1:8000
 
 Access interactive API documentation at:
 
-`http://127.0.0.1:8000/docs`
+http://127.0.0.1:8000/docs
 
 ## Application Workflow
 
@@ -227,8 +227,8 @@ POST /api/reviews
 
 The `findings` list contains structured information about identified code issues, including:
 
-- Severity: CRITICAL, HIGH, MEDIUM, or LOW.
-- Category: BUG, SECURITY, PERFORMANCE, or CODE_QUALITY.
+- **Severity:** CRITICAL, HIGH, MEDIUM, or LOW.
+- **Category:** BUG, SECURITY, PERFORMANCE, or CODE_QUALITY.
 - Affected filename and line number.
 - Issue description and explanation.
 - Suggested fix.
@@ -264,6 +264,8 @@ Repositories
 SQLAlchemy manages the relationships between these tables.
 
 ## System Architecture
+
+```mermaid
 flowchart TD
     A[User] --> B[FastAPI Application]
 
@@ -285,7 +287,8 @@ flowchart TD
 
     C --> L[Review Results]
     L --> A
-    
+```
+
 ## Running Tests
 
 The project uses Pytest for automated testing.
@@ -339,5 +342,3 @@ Mocked responses are used where appropriate to avoid unnecessary external API ca
 **Shaik Minhaj**
 
 GitHub: https://github.com/skminhaj20
-```
-
