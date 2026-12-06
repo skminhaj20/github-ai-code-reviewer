@@ -263,6 +263,29 @@ Repositories
 
 SQLAlchemy manages the relationships between these tables.
 
+## System Architecture
+flowchart TD
+    A[User] --> B[FastAPI Application]
+
+    B --> C[Review API]
+    B --> D[Repository API]
+
+    C --> E[Review Service]
+    E --> F[GitHub Service]
+    F --> G[GitHub REST API]
+
+    E --> H[AI Analyzer]
+    H --> I[Gemini API]
+
+    E --> J[SQLAlchemy ORM]
+    J --> K[(PostgreSQL Database)]
+
+    D --> F
+    D --> J
+
+    C --> L[Review Results]
+    L --> A
+    
 ## Running Tests
 
 The project uses Pytest for automated testing.
