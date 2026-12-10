@@ -7,6 +7,7 @@ from app.services.gemini_service import GeminiAPIError
 from app.services.review_service import review_pull_request
 from app.database.dependencies import get_db
 from app.database.models import Repository, Review, Finding
+import httpx
 
 router = APIRouter()
 
@@ -108,7 +109,7 @@ def create_review(
         print(f"Gemini API Error: {error.status_code} - {error.message}")
 
         db.rollback()
-        
+
         if error.status_code in (429, 503):
             raise HTTPException(
                 status_code=503,
@@ -129,14 +130,30 @@ def create_review(
             detail=str(error)
         )
 
-    except Exception:
+    except HTTPException:
+        db.rollback()
+        raise
 
+    except httpx.HTTPStatusError as error:
         db.rollback()
 
+        if error.response.status_code == 404:
+            raise HTTPException(
+                status_code=404,
+                detail="Pull request not found or repository is inaccessible."
+            )
+
         raise HTTPException(
-            status_code=500,
-            detail="An unexpected error occurred while reviewing the pull request."
-        )
+            status_code=502,
+            detail="GitHub API request failed."
+        ) 
+    except Exception as e:
+        db.rollback()
+
+        print("REVIEW ERROR:", repr(e))
+
+        raise
+    
 
 @router.get("/api/repositories/{owner}/{repo}/reviews")
 def get_review_history(
