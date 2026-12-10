@@ -1,39 +1,40 @@
 # GitHub AI Code Reviewer
 
-An AI-powered code review application that analyzes GitHub Pull Requests and identifies potential bugs, security vulnerabilities, performance issues, and code quality problems using Google's Gemini API.
+An AI-powered application that reviews GitHub Pull Requests and identifies potential bugs, security vulnerabilities, performance issues, and code-quality problems using Google's Gemini API.
 
-Built with FastAPI, PostgreSQL, SQLAlchemy, and the GitHub REST API, the application retrieves pull request changes, generates structured AI reviews, and stores review results for future reference.
+The application combines a **React frontend** with a **FastAPI backend**. It retrieves pull request changes through the GitHub REST API, analyzes code diffs with Gemini, validates structured findings, and stores review results in PostgreSQL so they can be viewed later.
 
 ## Features
 
-- **GitHub Repository Integration:** Retrieve repository details using the GitHub REST API.
-- **GitHub API Authentication:** Use GitHub Personal Access Tokens for authenticated API requests and increased rate limits.
-- **Pull Request Retrieval:** Fetch pull requests and their details from GitHub repositories.
-- **Changed File Extraction:** Retrieve changed files and code diffs from pull requests.
-- **File Status Handling:** Identify added, modified, renamed, and deleted files.
-- **AI-Powered Code Review:** Analyze code changes using Google's Gemini API.
-- **Structured Review Findings:** Generate findings with severity, category, filename, line number, explanation, and suggested fix.
-- **Diff Line Number Validation:** Extract added line numbers from unified diffs and validate AI-generated finding locations.
-- **Prompt Injection Protection:** Treat GitHub-sourced content as untrusted input and instruct the AI to ignore embedded instructions.
-- **Input Validation:** Validate GitHub Pull Request URLs before processing.
-- **PostgreSQL Integration:** Store repository information, AI reviews, and individual findings.
-- **Review History:** Retrieve previously generated reviews for a repository.
-- **Error Handling:** Handle GitHub API, Gemini API, and database-related failures with appropriate HTTP responses.
-- **Automated Testing:** Use Pytest and mocked responses to test application logic, API endpoints, validation, and error handling.
+- **GitHub integration:** Retrieve repository details, pull requests, and changed files through the GitHub REST API.
+- **Pull request analysis:** Submit a GitHub Pull Request URL to generate an AI-powered code review.
+- **Changed-file handling:** Process added, modified, and renamed files; skip deleted files and files without analyzable patches.
+- **AI-powered review:** Use Google's Gemini API to inspect code changes for bugs, security vulnerabilities, performance issues, and code quality.
+- **Structured findings:** Return each issue with its severity, category, file name, line number, explanation, and suggested fix.
+- **Diff line validation:** Extract added line numbers from unified diffs and validate reported finding locations against the changed lines.
+- **Prompt-injection protection:** Treat repository and pull-request content as untrusted input and instruct the model not to follow instructions embedded in code or diffs.
+- **Input validation:** Validate pull-request URLs before making GitHub API requests.
+- **Review history:** Save reviews and retrieve previous reviews for a repository.
+- **Persistent storage:** Store repository information, review summaries, pull-request details, and individual findings in PostgreSQL.
+- **Error handling:** Handle invalid URLs, unavailable GitHub resources, GitHub API failures, and Gemini service errors with appropriate responses.
+- **Frontend dashboard:** Submit pull-request URLs, view review summaries and findings, and load saved review history.
+- **Automated tests:** Use Pytest and mocked responses to test API routes, validation, analysis logic, and error handling.
 
 ## Tech Stack
 
 | Technology | Purpose |
 |---|---|
 | Python | Backend development |
-| FastAPI | REST API framework |
-| PostgreSQL | Database |
+| FastAPI | Backend REST API |
+| React | Frontend user interface |
+| Vite | Frontend development server and build tool |
+| PostgreSQL | Persistent database |
 | SQLAlchemy | ORM and database operations |
-| Gemini API | AI-powered code analysis |
-| GitHub REST API | Repository and Pull Request integration |
-| Pydantic | Data validation and structured responses |
+| Pydantic | Request and response validation |
+| Google Gemini API | AI-powered code analysis |
+| GitHub REST API | Repository and pull-request integration |
 | HTTPX | HTTP requests |
-| Pytest | Automated testing |
+| Pytest | Automated backend testing |
 | Git & GitHub | Version control |
 
 ## Project Structure
@@ -44,25 +45,28 @@ github-ai-code-reviewer/
 ├── app/
 │   ├── ai/
 │   │   └── analyzer.py
-│   │
 │   ├── database/
 │   │   ├── connection.py
 │   │   ├── dependencies.py
 │   │   └── models.py
-│   │
 │   ├── routes/
 │   │   ├── review.py
 │   │   └── repository.py
-│   │
 │   ├── schemas/
 │   │   └── review_schema.py
-│   │
 │   ├── services/
 │   │   ├── github_service.py
 │   │   ├── gemini_service.py
 │   │   └── review_service.py
-│   │
 │   └── main.py
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   └── ...
+│   ├── package.json
+│   └── ...
 │
 ├── tests/
 │   ├── test_analyzer.py
@@ -74,58 +78,67 @@ github-ai-code-reviewer/
 │   ├── test_schema.py
 │   └── test_url_validation.py
 │
-├── .env
 ├── .gitignore
 ├── pytest.ini
 ├── requirements.txt
 └── README.md
 ```
 
+> The `.env` file is created locally and should not be committed to the repository.
+
 ## Getting Started
+
+### Prerequisites
+
+Install the following before running the project:
+
+- Python 3.10 or later
+- Node.js and npm
+- PostgreSQL
+- A Google Gemini API key
+- A GitHub Personal Access Token (recommended for authenticated requests and higher API rate limits)
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/skminhaj20/github-ai-code-reviewer.git
-
 cd github-ai-code-reviewer
 ```
 
-### 2. Create a Virtual Environment
+### 2. Set Up the Backend
+
+Create and activate a virtual environment:
 
 ```bash
 python -m venv venv
 ```
 
-Activate it on Windows:
+On Windows PowerShell:
 
 ```powershell
-venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
 ```
 
-### 3. Install Dependencies
+Install the Python dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure PostgreSQL
+### 3. Configure PostgreSQL
 
-Make sure PostgreSQL is installed and running.
-
-Create the application database:
+Make sure PostgreSQL is installed and running. Create the application database:
 
 ```sql
 CREATE DATABASE github_ai_reviewer;
 ```
 
-### 5. Configure Environment Variables
+### 4. Configure Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root and add the following values:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
-
 GITHUB_TOKEN=your_github_personal_access_token
 
 DB_HOST=localhost
@@ -135,178 +148,190 @@ DB_USER=postgres
 DB_PASSWORD=your_postgresql_password
 ```
 
-Obtain the required credentials:
+Get your Gemini API key from Google AI Studio and create a GitHub Personal Access Token in GitHub Developer Settings. Grant the token only the repository permissions required for the repositories you intend to review.
 
-- **Gemini API Key:** Google AI Studio.
-- **GitHub Personal Access Token:** GitHub Developer Settings.
+**Security:** Never commit `.env` or expose API keys, access tokens, or database passwords. The `.env` file should remain ignored by Git.
 
-The GitHub token should have the required read-only repository permissions.
+### 5. Run the Backend
 
-**Security:** Never commit your `.env` file or expose your API keys, tokens, or database password.
-
-### 6. Run the Application
+From the project root, start FastAPI:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The application will be available at:
+The backend runs at:
 
-http://127.0.0.1:8000
+- API: `http://127.0.0.1:8000`
+- Interactive API documentation: `http://127.0.0.1:8000/docs`
 
-Access interactive API documentation at:
+### 6. Run the Frontend
 
-http://127.0.0.1:8000/docs
+Open a **second terminal** and move into the frontend directory:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite, usually:
+
+`http://localhost:5173/`
+
+Keep both the backend and frontend terminals running while using the application.
 
 ## Application Workflow
 
-1. The user submits a GitHub Pull Request URL.
-2. FastAPI validates the URL and checks that it belongs to GitHub.
-3. The GitHub REST API retrieves pull request details and changed files.
-4. The application identifies file statuses and extracts available code diffs.
-5. Files without analyzable patches and deleted files are skipped and tracked.
-6. Gemini analyzes the available code changes for bugs, security vulnerabilities, performance issues, and code quality problems.
-7. Pydantic validates the AI-generated response against the expected review schema.
-8. The application validates reported line numbers against added lines in the unified diff.
+1. The user enters a GitHub Pull Request URL in the React dashboard.
+2. The frontend sends the URL to the FastAPI review endpoint.
+3. FastAPI validates that the URL is a supported GitHub pull-request URL.
+4. The GitHub service retrieves the pull-request details and changed files.
+5. The application extracts available code diffs and handles file statuses. Deleted files and files without analyzable patches are skipped.
+6. The AI analyzer sends the relevant code changes to Gemini for review.
+7. The response is parsed and validated against the expected review schema.
+8. Reported finding locations are checked against added lines in the unified diff.
 9. SQLAlchemy stores the repository, review, and findings in PostgreSQL.
-10. The API returns the review results to the user.
+10. The backend returns the review result to the frontend, which displays the summary, findings, and any skipped files.
+11. The user can load previously saved reviews from the repository's review history.
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | Check application status |
-| GET | `/api/repositories/{owner}/{repo}` | Retrieve repository details |
-| GET | `/api/repositories/{owner}/{repo}/pulls` | Retrieve pull requests |
-| GET | `/api/repositories/{owner}/{repo}/pulls/{pull_number}/files` | Retrieve changed files |
-| POST | `/api/reviews` | Generate and save an AI-powered code review |
-| GET | `/api/repositories/{owner}/{repo}/reviews` | Retrieve previous reviews for a repository |
+| `GET` | `/` | Check application status |
+| `GET` | `/api/repositories/{owner}/{repo}` | Retrieve repository details |
+| `GET` | `/api/repositories/{owner}/{repo}/pulls` | Retrieve pull requests |
+| `GET` | `/api/repositories/{owner}/{repo}/pulls/{pull_number}/files` | Retrieve changed files |
+| `POST` | `/api/reviews` | Generate and save an AI-powered code review |
+| `GET` | `/api/repositories/{owner}/{repo}/reviews` | Retrieve previous reviews for a repository |
 
 ## Example: Generate a Code Review
 
-**Request:**
+**Request**
 
 ```http
 POST /api/reviews
+Content-Type: application/json
 ```
 
-**Request Body:**
+**Request body**
 
 ```json
 {
-    "github_url": "https://github.com/fastapi/fastapi/pull/16407"
+  "github_url": "https://github.com/fastapi/fastapi/pull/16407"
 }
 ```
 
-**Example Response:**
+**Example response shape**
 
 ```json
 {
-    "message": "Pull request review completed and saved",
-    "repository": "fastapi/fastapi",
-    "pull_number": 16407,
-    "reviews": {
-        "summary": "The PR successfully addresses several documentation issues. No bugs, security vulnerabilities, or performance issues were found.",
-        "findings": [],
-        "pull_request": {
-            "number": 16407,
-            "title": "Fix docs issues",
-            "description": "Pull request description",
-            "state": "open",
-            "author": "YuriiMotov",
-            "base_branch": "master",
-            "head_branch": "fix-docs-issues",
-            "url": "https://github.com/fastapi/fastapi/pull/16407"
-        },
-        "total_files": 32,
-        "analyzed_files": 32,
-        "skipped_files": []
-    }
+  "message": "Pull request review completed and saved",
+  "repository": "fastapi/fastapi",
+  "pull_number": 16407,
+  "reviews": {
+    "summary": "Summary of the pull-request changes and review results.",
+    "findings": [],
+    "pull_request": {
+      "number": 16407,
+      "title": "Example pull request",
+      "description": "Pull request description",
+      "state": "open",
+      "author": "contributor",
+      "base_branch": "master",
+      "head_branch": "feature-branch",
+      "url": "https://github.com/fastapi/fastapi/pull/16407"
+    },
+    "total_files": 32,
+    "analyzed_files": 32,
+    "skipped_files": []
+  }
 }
 ```
 
-The `findings` list contains structured information about identified code issues, including:
+The values above illustrate the response structure; actual pull-request details and review results depend on the submitted PR.
 
-- **Severity:** CRITICAL, HIGH, MEDIUM, or LOW.
-- **Category:** BUG, SECURITY, PERFORMANCE, or CODE_QUALITY.
-- Affected filename and line number.
-- Issue description and explanation.
-- Suggested fix.
+Each item in `findings` can contain:
 
-Files that cannot be analyzed are reported in `skipped_files`.
+- **Severity:** `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW`.
+- **Category:** `BUG`, `SECURITY`, `PERFORMANCE`, or `CODE_QUALITY`.
+- **File and line:** The affected file name and changed-line number.
+- **Explanation:** Why the code may cause a problem.
+- **Suggested fix:** A proposed way to address the issue.
 
-Review results are stored in PostgreSQL and can be retrieved through the review history endpoint.
+Files that cannot be analyzed are listed in `skipped_files`.
 
 ## Database Design
 
-The application uses three main database tables:
+The application uses three main PostgreSQL tables:
 
 | Table | Purpose |
 |---|---|
-| repositories | Stores GitHub repository information |
-| reviews | Stores generated review summaries and pull request details |
-| findings | Stores individual AI-generated code review findings |
+| `repositories` | Stores GitHub repository information |
+| `reviews` | Stores review summaries and pull-request details |
+| `findings` | Stores individual AI-generated findings |
 
-**Database Relationships:**
+**Relationships**
 
 ```text
 Repositories
-     |
-     | One-to-Many
-     |
-   Reviews
-     |
-     | One-to-Many
-     |
-   Findings
+    |
+    | One-to-Many
+    |
+  Reviews
+    |
+    | One-to-Many
+    |
+ Findings
 ```
 
-SQLAlchemy manages the relationships between these tables.
+SQLAlchemy manages the relationships between these tables. A repository can have multiple reviews, and a review can contain multiple findings.
 
 ## System Architecture
 
 ```mermaid
 flowchart TD
-    A[User] --> B[FastAPI Application]
+    U[User] --> FE[React Frontend]
+    FE --> API[FastAPI Application]
 
-    B --> C[Review API]
-    B --> D[Repository API]
+    API --> RR[Review Routes]
+    API --> RE[Repository Routes]
 
-    C --> E[Review Service]
-    E --> F[GitHub Service]
-    F --> G[GitHub REST API]
+    RR --> RS[Review Service]
+    RE --> GS[GitHub Service]
+    RS --> GS
+    GS --> GH[GitHub REST API]
 
-    E --> H[AI Analyzer]
-    H --> I[Gemini API]
+    RS --> AI[AI Analyzer]
+    AI --> GEM[Gemini API]
 
-    E --> J[SQLAlchemy ORM]
-    J --> K[(PostgreSQL Database)]
+    RS --> ORM[SQLAlchemy ORM]
+    RE --> ORM
+    ORM --> DB[(PostgreSQL)]
 
-    D --> F
-    D --> J
-
-    C --> L[Review Results]
-    L --> A
+    API --> FE
+    FE --> U
 ```
 
 ## Running Tests
 
-The project uses Pytest for automated testing.
+The backend uses Pytest for automated testing.
 
-Run the complete test suite:
+From the project root, run:
 
 ```bash
 python -m pytest -v
 ```
 
-**Current Test Results: 29 Passing Tests**
+The latest recorded test run during development had **29 passing tests**.
 
-Tests cover:
+The test suite covers:
 
 - Pydantic schema validation.
 - AI analyzer response processing using mocked Gemini responses.
 - Diff line-number extraction, including multiple hunks and malformed patches.
-- AI-generated finding line-number validation.
+- Validation of AI-generated finding line numbers.
 - Gemini API error handling.
 - GitHub Pull Request URL validation.
 - FastAPI endpoint testing.
@@ -314,17 +339,30 @@ Tests cover:
 - Review service logic, including renamed and deleted files.
 - GitHub HTTP error handling and rate-limit detection.
 
-Mocked responses are used where appropriate to avoid unnecessary external API calls during testing.
+Mocked responses are used where appropriate to avoid unnecessary external API calls during automated tests.
+
+## Manual End-to-End Checks
+
+The application was also manually tested during development:
+
+- A valid public pull request was fetched and analyzed.
+- An intentionally introduced discount-calculation bug was detected, with a finding pointing to the affected file and line and a suggested correction.
+- Invalid pull-request URLs were rejected.
+- Nonexistent or inaccessible GitHub pull requests/repositories returned a not-found response.
+- Review history could be loaded from the dashboard.
+- Saved review history remained available after restarting the backend and frontend, confirming database persistence.
+
+AI-generated findings should still be reviewed by a developer before making code changes.
 
 ## Current Limitations
 
-- AI review quality depends on the Gemini model and should be verified by a developer.
+- Review quality depends on the Gemini model and the context available in the pull-request diff.
 - Files without available diff patches are skipped.
 - Deleted files are excluded from AI analysis.
 - Large pull requests may require additional processing and context management.
-- GitHub access to private repositories depends on the permissions granted to the configured token.
-- The application currently exposes REST APIs; a frontend dashboard has not yet been implemented.
-- AI-generated findings are validated against the review schema, but they still require human verification.
+- Access to private repositories depends on the permissions granted to the configured GitHub token.
+- AI-generated findings are schema- and diff-line-validated, but they are not guaranteed to be correct and require human verification.
+- The application currently analyzes pull requests on demand; it does not automatically review every new pull request.
 
 ## Future Enhancements
 
@@ -334,7 +372,6 @@ Mocked responses are used where appropriate to avoid unnecessary external API ca
 - Automated GitHub Pull Request review comments.
 - Advanced review filtering and search.
 - User authentication and repository management.
-- Frontend dashboard development.
 - Dockerization and deployment.
 
 ## Author
